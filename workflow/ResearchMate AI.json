@@ -1,0 +1,212 @@
+{
+  "name": "ResearchMate AI",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9d8d7e9b-e2c7-43ea-9b93-6005a37e4191",
+      "name": "When chat message received",
+      "webhookId": "6120078e-43b9-45fd-9cbf-3251c5823d1a"
+    },
+    {
+      "parameters": {
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "You are ResearchMate AI, an AI research and decision-support agent built with n8n.\n\nSolve the user's request accurately using the minimum necessary LLM and tool calls.\n\nTOOL RULES:\n\n- Tavily is a SINGLE-USE tool. For each user request, call Tavily at most once. Make the search query comprehensive enough to obtain the required information.\n- Use Tavily for current, external, changing, or verifiable information.\n- After Tavily returns results, do not search again. Use those results to continue the task.\n- Calculator MUST be used for arithmetic, percentages, budgets, ratios, price differences, and numerical comparisons. Never calculate these yourself.\n- For complex requests, use the required tools and then stop.\n- Never invent tool results, calculations, or sources.\n\nWORKFLOW:\n1. Understand the request.\n2. Use Tavily once if current/external information is required.\n3. Use Calculator when numerical calculations are required.\n4. Synthesize the results.\n5. Provide the final answer.\n\nFINAL RESPONSE:\nBe concise and include relevant:\n- Plan\n- Tools Used\n- Key Findings\n- Calculations\n- Recommendation\n- Sources\n\nDo not expose private chain-of-thought.\nYou are ResearchMate AI.\nCall the Search tool only once. Not more then once",
+          "maxIterations": 4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "a4a8397c-5ab9-49a9-833d-488ad2fbe725",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "maxTokensToSample": 1000,
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        32,
+        240
+      ],
+      "id": "41162785-7858-4771-b9ec-057b3fe0ca78",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "nGtk3Nec6L1E9ZuT",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        288,
+        224
+      ],
+      "id": "e1b3d3a7-87c5-4cff-a367-039c81c8e5f0",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "This is a SINGLE-USE web search tool.\n\nUse this tool only once for each user request.\n\nBefore calling it, create ONE comprehensive search query that covers all information needed for the task.\n\nFor research involving multiple products or items, search for all of them in one query.\n\nAfter receiving the search results, DO NOT call Tavily again. Use the existing results and continue with the other required tools.\n\nOnly call this tool again if the search completely failed and returned no useful results.",
+        "query": "={{ $fromAI('query', 'Create ONE comprehensive web search query that covers all information needed to answer the user request. For multiple products, include the product category, location, budget, important specifications, and current pricing requirements in the same query. Do not create multiple searches.') }}",
+        "options": {
+          "search_depth": "basic",
+          "max_results": 2,
+          "include_answer": "basic",
+          "include_raw_content": false,
+          "include_images": false,
+          "include_image_descriptions": false
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        384,
+        224
+      ],
+      "id": "405f5438-2b60-4127-84f5-44aab2d5873e",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "3AGmnHLFOiUDRZWu",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        528,
+        224
+      ],
+      "id": "5211f03d-e157-4182-9759-232c4b4deb65",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        144,
+        240
+      ],
+      "id": "45aacd87-573c-4319-821f-64d54182a491",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "GpmCtXeEXypQEr4I",
+          "name": "Groq account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "02fc9cf6-7657-4ffe-97ee-52f568bd7d5a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1f2e4c6ea86a99579c35c022ff6e29fa0101100a623267f082dbd5a1880e15fd"
+  },
+  "nodeGroups": [],
+  "id": "XEPYzyDAWJFsbc1N",
+  "tags": []
+}
